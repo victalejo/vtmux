@@ -8,12 +8,13 @@ Long-standing tmux annoyances vtmux fixes without breaking compliance: each fix 
 | The cursor jumps around the screen under heavy output | each pane update written as it comes (tty.c `tty_cmd_*`) | One finished frame per client, inside synchronized output, the cursor placed once | always on |
 | Big scrollback costs so much RAM that people keep `history-limit` low | tmux #3352, #3194, #4859 | Quiet history is compressed: 1M lines settle at 103 MB against tmux's 622 MB | always on |
 | Upgrading kills every session | tmux FAQ, "protocol version mismatch" (client.c `client_dispatch_wait`) | Live upgrade: the server moves onto the new binary, panes and clients stay | `tmux vtmux-upgrade -b <binary>` |
+| A crash or reboot loses every session; tmux-resurrect brings back the layout and a guess at the commands | the same FAQ; tmux-resurrect | Restore with screens and scrollback; Enter restarts a pane below its old screen, or every shell restarts at once | `set -s vtmux-persist full` |
 
 Terminal protocols tmux 3.8a drops (kitty keys, notifications, in-band resize, kitty graphics) are listed with the options below.
 
 ## vtmux options
 
-All are off until set and invisible to scripts while unset (`vtmux-graphics-limit` has a 256 MB default, but only matters once `vtmux-graphics` is on). Guard them with `%if "#{vtmux_version}"` so the same `.tmux.conf` loads in real tmux:
+All are off until set (`vtmux-persist-respawn` acts only on restored panes) and invisible to scripts while unset (`vtmux-graphics-limit` has a 256 MB default, but only matters once `vtmux-graphics` is on). Guard them with `%if "#{vtmux_version}"` so the same `.tmux.conf` loads in real tmux:
 
 ```tmux
 %if "#{vtmux_version}"
@@ -32,6 +33,9 @@ set -g vtmux-pane-inactive-blend 'fg=bg/25,bg=bg/25'
 | `vtmux-graphics-limit` | server | MB, default 256 | Image memory of every pane together, half-sent images included; over it, half-sent images of other panes go first, then the images loaded least recently. |
 | `vtmux-pane-program-resume` | window pane | hook | Runs when a pane program's resume state changes. |
 | `vtmux-pane-program-status` | window pane | hook | Runs when a pane program's status changes. |
+| `vtmux-persist` | server | `off`, `layout`, `full` | Checkpoints the server to `$XDG_STATE_HOME/vtmux/` (default `~/.local/state`, private to you) on a clean exit and every 60 s while something changed. A server starting on that socket restores it before the config runs, every pane dead. `layout`: sessions, windows, layout, each pane's command and directory, options and key bindings. `full` adds screens, scrollback, titles and paste buffers. A checkpoint that can't be read leaves a fresh server and says why in `show-messages`. Set `off` at run time, the next start restores nothing unless its config turns it on; the files stay. |
+| `vtmux-persist-respawn` | server | `off`, `key` (default), `auto` | What restarts a restored pane. `key`: Enter typed in it, or sent as a client key by `send-keys -K` (not plain `send-keys`); a hint over its last row says so. `auto`: also every restored pane that ran the default shell, once the config has run; panes started with a command wait for Enter. `off`: only `respawn-pane`. A restarted pane keeps its old screen above a dim `restored <time>` row; one whose command exits before anything was typed into it stays restored, the hint saying the restart failed. |
+| `vtmux-persist-drop` | session | globs | User options not restored, e.g. `set -g vtmux-persist-drop '@murmur_*'` so a tool's state for panes that are now dead doesn't come back. |
 | `vtmux-program-resume` | server | `off`, `on` | Non-empty panes started (or respawned) while on get an `OSC7577_TOKEN`; a program that reports through OSC 7577 with it is recorded: `#{pane_resume_command}`, `#{pane_resume_cwd}`, `#{pane_resume_pid}`. vtmux never relaunches anything. An inherited `OSC7577_TOKEN` is always removed from panes and popups. |
 | `vtmux-program-status` | server | `off`, `on` | Answers a program's OSC 7501 query and records its reports: `#{pane_program_state}`, `#{pane_program_kind}`, `#{pane_program_progress}`, `#{pane_program_app}`, `#{pane_program_title}`, `#{pane_program_message}`. Not sent to the outer terminal. |
 
