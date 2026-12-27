@@ -43,7 +43,20 @@ vtmux vtmux-upgrade -b "$(mise which vtmux)"   # instalación independiente
 
 Sin `-b` toma la ruta desde la que arrancó el servidor o, si el protocolo del cliente es distinto al del servidor, el binario del propio cliente. Código de salida: 0, actualizado; 1, no actualizado (el servidor sigue como estaba); 2, actualizado sin alguna parte que no se pudo leer (stderr dice cuál). El binario nuevo tiene que demostrar que leyó el estado del servidor antes de tomar el control, así que si `-b` apunta a otra cosa (un `/bin/echo` escrito por error, un script) se rechaza con 1. Esa verificación comprueba la compatibilidad antes del cambio; no autentica ni aísla el ejecutable: el ensayo previo ejecuta el binario de `-b` con tu usuario, así que indica solo binarios en los que confíes. También se puede volver a una versión anterior.
 
-Guardar las sesiones entre reinicios del equipo es tarea de un plugin: tmux-resurrect y tmux-continuum funcionan en vtmux igual que en tmux. Lo guardado sirve en los dos sentidos, así que volver a tmux conserva tus sesiones.
+### Recuperación tras un reinicio (solo en este fork)
+
+Si el servidor se apaga o vtmux se cae, al volver a arrancar recuperas las sesiones, ventanas, carpetas, pantallas e historial. Los programas que corrían no vuelven. Es la función que vtmux tuvo hasta 3.8-beta3 y que el proyecto original quitó.
+
+```tmux
+set -s vtmux-persist full            # layout: sesiones y carpetas, sin el texto
+set -s vtmux-persist-respawn auto    # vuelve a abrir los shells; lo demás espera a que pulses Enter
+```
+
+- Guarda al apagarse y cada 60 segundos si algo cambió, así que un corte brusco puede perder el último minuto.
+- Cada shell vuelve en la carpeta donde se abrió el panel, no en la última a la que entraste con `cd`.
+- Con `full`, el texto de pantalla queda en `~/.local/state/vtmux/`, legible solo para tu usuario y sin cifrar. Si un programa imprimió una clave, también queda ahí. Con `off` deja de guardar, pero los archivos siguen hasta que los borres.
+
+tmux-resurrect y tmux-continuum también funcionan, igual que en tmux, y lo que guardan sirve en los dos.
 
 ### Funciones de terminal que tmux descarta
 

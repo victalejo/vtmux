@@ -4,6 +4,10 @@ vtmux's version is the tmux release it is tested against: `3.8-rc1` is the first
 
 ## Unreleased
 
+### Added (victalejo/vtmux fork)
+
+- **Restore after a crash or reboot.** `vtmux-persist`, `vtmux-persist-respawn` and `vtmux-persist-drop`, as 3.8-beta3 had them (upstream removed them in 3.8-rc1). A checkpoint holds no OSC 7501 status and no OSC 7577 token, and a pane whose terminal can't be exported is saved without its screen.
+
 ### Changed
 
 - `set-option` redraws only what changed against each client's last frame instead of the whole screen: an idle client under a status poller that sets `@` options every few seconds no longer gets a full-screen redraw for each one (D-082). Changing `default-terminal`, and `refresh-client`, still redraw everything.
